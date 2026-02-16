@@ -1,0 +1,140 @@
+# ScoutReport — Pełna Checklist Uruchomienia
+# =============================================
+# Data: 2026-02-13
+# Projekt: C:\PROGRAMMING\Sportradar
+
+# ═══════════════════════════════════════════════
+# WYMAGANIA (już zainstalowane)
+# ═══════════════════════════════════════════════
+# - Java 21 (Temurin)
+# - Maven 3.9.12
+# - PHP 8.5.3 + Composer 2.9.5
+# - Node.js + npm
+# - Docker Desktop
+# - Playwright + Chromium
+
+# ═══════════════════════════════════════════════
+# KROK 0: Upewnij się że Docker Desktop działa
+# ═══════════════════════════════════════════════
+# Otwórz Docker Desktop (ikona w trayu).
+# Poczekaj aż status będzie "Docker is running".
+
+# ═══════════════════════════════════════════════
+# KROK 1: OKNO POWERSHELL #1 — MySQL (Docker)
+# ═══════════════════════════════════════════════
+cd C:\PROGRAMMING\Sportradar
+docker-compose up -d
+
+# Sprawdź czy kontener działa:
+docker ps
+# Powinieneś zobaczyć: scoutreport-db na porcie 0.0.0.0:3307->3306
+
+# Opcjonalnie — jeśli baza była "brudna" i chcesz czysty start:
+# docker exec -i scoutreport-db mysql -uscoutreport -pscoutreport -e "DROP DATABASE scoutreport; CREATE DATABASE scoutreport;"
+
+# ═══════════════════════════════════════════════
+# KROK 2: OKNO POWERSHELL #2 — Backend (Spring Boot)
+# ═══════════════════════════════════════════════
+cd C:\PROGRAMMING\Sportradar\backend
+mvn clean spring-boot:run
+
+# Poczekaj na:
+#   "Started ScoutReportApplication in X seconds"
+#   "Successfully applied 2 migrations"
+#
+# Backend działa na: http://localhost:8080
+# NIE ZAMYKAJ tego okna!
+
+# Szybki test (opcjonalny):
+# W INNYM oknie PowerShell:
+# $body = '{"email":"admin@scoutreport.test","password":"admin123"}'
+# Invoke-RestMethod -Method POST -Uri http://localhost:8080/api/auth/login -ContentType "application/json" -Body $body
+# → Powinno zwrócić token JWT
+
+# ═══════════════════════════════════════════════
+# KROK 3: OKNO POWERSHELL #3 — Frontend (Laravel)
+# ═══════════════════════════════════════════════
+cd C:\PROGRAMMING\Sportradar\frontend
+php artisan serve
+
+# Poczekaj na:
+#   "Server running on [http://127.0.0.1:8000]"
+#
+# Frontend działa na: http://localhost:8000
+# NIE ZAMYKAJ tego okna!
+
+# ═══════════════════════════════════════════════
+# KROK 4: PRZEGLĄDARKA — Sprawdź aplikację
+# ═══════════════════════════════════════════════
+# Otwórz: http://localhost:8000
+#
+# Konta testowe:
+#   Admin:    admin@scoutreport.test     / admin123
+#   Operator: operator1@scoutreport.test / oper123
+#   Scout:    scout1@scoutreport.test    / scout123  (iScout)
+#   Scout:    scout3@scoutreport.test    / scout123  (Hardphone)
+#
+# TIP: Operator + Scout równolegle = użyj okna Incognito (Ctrl+Shift+N)
+
+# ═══════════════════════════════════════════════
+# KROK 5: OKNO POWERSHELL #4 — Testy Playwright
+# ═══════════════════════════════════════════════
+cd C:\PROGRAMMING\Sportradar\tests
+
+# Testy API (31 testów, wszystkie GREEN):
+npx playwright test --project=api
+
+# Testy UI (po naprawach):
+# npx playwright test --project=ui
+
+# Testy E2E (po naprawach):
+# npx playwright test --project=e2e
+
+# Wszystkie testy:
+# npx playwright test
+
+# Raport HTML:
+# npx playwright show-report
+
+# ═══════════════════════════════════════════════
+# RESET BAZY (gdy testy "zabrudzą" dane)
+# ═══════════════════════════════════════════════
+# 1. Zatrzymaj backend (Ctrl+C w oknie #2)
+# 2. Zresetuj bazę:
+#    docker exec -i scoutreport-db mysql -uscoutreport -pscoutreport -e "DROP DATABASE scoutreport; CREATE DATABASE scoutreport;"
+# 3. Uruchom backend ponownie:
+#    cd C:\PROGRAMMING\Sportradar\backend
+#    mvn clean spring-boot:run
+# Flyway automatycznie odtworzy schemat + seed data.
+
+# ═══════════════════════════════════════════════
+# ZAMYKANIE WSZYSTKIEGO
+# ═══════════════════════════════════════════════
+# 1. Ctrl+C w oknie Laravel (frontend)
+# 2. Ctrl+C w oknie Spring Boot (backend)
+# 3. docker-compose down     (w katalogu Sportradar)
+#    LUB: docker stop scoutreport-db
+
+# ═══════════════════════════════════════════════
+# TROUBLESHOOTING
+# ═══════════════════════════════════════════════
+#
+# Port 8080 zajęty:
+#   netstat -ano | findstr :8080
+#   taskkill /PID <numer> /F
+#
+# Port 3307 zajęty:
+#   docker stop scoutreport-db
+#   docker-compose up -d
+#
+# "Login failed" po resecie bazy:
+#   Hasła BCrypt są w seedzie (V2__seed_data.sql).
+#   Jeśli nie działają, uruchom:
+#   type C:\PROGRAMMING\Sportradar\fix-passwords.sql | docker exec -i scoutreport-db mysql -uscoutreport -pscoutreport scoutreport
+#
+# Laravel "500 error":
+#   cd C:\PROGRAMMING\Sportradar\frontend
+#   php artisan cache:clear
+#
+# Playwright "browser not found":
+#   npx playwright install chromium

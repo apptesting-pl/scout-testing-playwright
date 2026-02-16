@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScoutReport - Live Sports Scouting</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --primary-dark: #1557b0;
+            --danger: #dc3545;
+            --success: #28a745;
+            --warning: #ffc107;
+            --dark: #212529;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --border: #dee2e6;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: var(--dark); }
+
+        /* Navigation */
+        .navbar { background: var(--dark); color: white; padding: 0.75rem 1.5rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .navbar h1 { font-size: 1.25rem; font-weight: 600; }
+        .navbar h1 span { color: var(--primary); }
+        .nav-user { display: flex; align-items: center; gap: 1rem; }
+        .nav-user .role-badge { background: var(--primary); padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; text-transform: uppercase; }
+        .btn { padding: 0.5rem 1rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-warning { background: var(--warning); color: var(--dark); }
+        .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--dark); }
+
+        /* Login */
+        .login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .login-box { background: white; padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        .login-box h2 { margin-bottom: 0.5rem; }
+        .login-box p { color: var(--gray); margin-bottom: 1.5rem; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.25rem; font-weight: 500; font-size: 0.875rem; }
+        .form-group input, .form-group select { width: 100%; padding: 0.625rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.875rem; }
+        .form-group input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,115,232,0.1); }
+        .error-msg { color: var(--danger); font-size: 0.8rem; margin-top: 0.5rem; display: none; }
+
+        /* Dashboard */
+        .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .page-header h2 { font-size: 1.5rem; }
+
+        /* Event Cards */
+        .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1rem; }
+        .event-card { background: white; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); overflow: hidden; cursor: pointer; transition: box-shadow 0.2s; }
+        .event-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+        .event-card-header { padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .event-card-header .competition { font-size: 0.8rem; color: var(--gray); }
+        .status-badge { padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; }
+        .status-NOT_STARTED { background: #e9ecef; color: var(--gray); }
+        .status-LIVE { background: #dc354520; color: var(--danger); animation: pulse 2s infinite; }
+        .status-ENDED { background: #28a74520; color: var(--success); }
+        .status-SUSPENDED { background: #ffc10720; color: #856404; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .event-card-body { padding: 1.25rem; }
+        .match-score { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 0.75rem; }
+        .team-name { font-weight: 600; font-size: 0.95rem; width: 120px; }
+        .team-name.home { text-align: right; }
+        .team-name.away { text-align: left; }
+        .score-display { font-size: 1.75rem; font-weight: 700; min-width: 80px; text-align: center; }
+        .match-info { text-align: center; font-size: 0.8rem; color: var(--gray); }
+
+        /* Live Event Detail View */
+        .event-detail { display: none; }
+        .detail-header { background: white; padding: 1.5rem; border-radius: 10px; margin-bottom: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .detail-scoreboard { text-align: center; padding: 1.5rem 0; }
+        .detail-scoreboard .score-big { font-size: 3rem; font-weight: 700; }
+        .detail-scoreboard .clock { font-size: 1.25rem; color: var(--danger); margin-top: 0.5rem; }
+
+        /* Timeline */
+        .timeline-panel { background: white; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 1rem; }
+        .timeline-panel h3 { margin-bottom: 1rem; font-size: 1rem; }
+        .timeline-entry { display: flex; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+        .timeline-entry:last-child { border-bottom: none; }
+        .timeline-time { font-weight: 700; min-width: 40px; color: var(--primary); font-size: 0.9rem; }
+        .timeline-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; flex-shrink: 0; }
+        .timeline-content { flex: 1; }
+        .timeline-content .type { font-weight: 600; font-size: 0.85rem; }
+        .timeline-content .detail { font-size: 0.8rem; color: var(--gray); }
+        .timeline-actions { display: flex; gap: 0.25rem; }
+        .confirmed { opacity: 0.6; }
+
+        /* Entry type colors */
+        .icon-score_change { background: #28a74530; color: var(--success); }
+        .icon-yellow_card { background: #ffc10740; color: #856404; }
+        .icon-red_card { background: #dc354530; color: var(--danger); }
+        .icon-substitution { background: #17a2b830; color: #0c5460; }
+        .icon-corner_kick { background: #6f42c130; color: #6f42c1; }
+        .icon-default { background: #e9ecef; color: var(--gray); }
+
+        /* Scout Entry Panel (mobile-like) */
+        .scout-panel { background: white; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 1rem; }
+        .scout-panel h3 { margin-bottom: 1rem; }
+        .entry-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+        .entry-btn { padding: 0.75rem; border: 2px solid var(--border); border-radius: 8px; background: white; cursor: pointer; font-size: 0.75rem; font-weight: 600; text-align: center; transition: all 0.15s; }
+        .entry-btn:hover { border-color: var(--primary); background: #f0f7ff; }
+        .entry-btn:active { transform: scale(0.95); }
+        .entry-btn .emoji { font-size: 1.5rem; display: block; margin-bottom: 0.25rem; }
+
+        /* Entry form modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 200; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; border-radius: 12px; padding: 1.5rem; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; }
+        .modal h3 { margin-bottom: 1rem; }
+
+        /* Layout grid for event detail */
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        @media (max-width: 768px) { .detail-grid { grid-template-columns: 1fr; } .events-grid { grid-template-columns: 1fr; } }
+
+        /* Hidden */
+        .hidden { display: none !important; }
+
+        /* Toast notifications */
+        .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--dark); color: white; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.875rem; z-index: 300; transform: translateY(100px); opacity: 0; transition: all 0.3s; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="login-container">
+    <div class="login-box">
+        <h2>🏟️ ScoutReport</h2>
+        <p>Live Sports Scouting Platform</p>
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="loginEmail" value="scout1@scoutreport.com" />
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="loginPassword" value="password123" />
+        </div>
+        <div id="loginError" class="error-msg"></div>
+        <button class="btn btn-primary" style="width:100%; margin-top:0.5rem" onclick="doLogin()" id="loginBtn">Sign In</button>
+        <div style="margin-top:1rem; font-size:0.75rem; color:var(--gray);">
+            <strong>Test accounts:</strong><br>
+            scout1@scoutreport.com / password123<br>
+            operator1@scoutreport.com / password123<br>
+            admin@scoutreport.com / password123
+        </div>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appPage" class="hidden">
+    <nav class="navbar">
+        <h1>🏟️ Scout<span>Report</span></h1>
+        <div class="nav-user">
+            <span id="navUserName"></span>
+            <span class="role-badge" id="navUserRole"></span>
+            <button class="btn btn-sm btn-outline" style="color:white;border-color:#555" onclick="doLogout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboardView" class="container">
+        <div class="page-header">
+            <h2>📋 Events Dashboard</h2>
+            <div>
+                <button class="btn btn-sm btn-outline" onclick="loadEvents()">↻ Refresh</button>
+                <button class="btn btn-sm btn-outline" onclick="loadEvents('LIVE')" data-testid="filter-live">🔴 Live</button>
+                <button class="btn btn-sm btn-outline" onclick="loadEvents('NOT_STARTED')">⏳ Upcoming</button>
+                <button class="btn btn-sm btn-outline" onclick="loadEvents()">All</button>
+            </div>
+        </div>
+        <div id="eventsGrid" class="events-grid"></div>
+    </div>
+
+    <!-- EVENT DETAIL VIEW -->
+    <div id="eventDetailView" class="container hidden">
+        <button class="btn btn-outline" onclick="showDashboard()" style="margin-bottom:1rem" data-testid="back-btn">← Back to Events</button>
+
+        <div class="detail-header">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+                <span id="detailCompetition" style="font-size:0.85rem;color:var(--gray)"></span>
+                <span id="detailStatus" class="status-badge"></span>
+            </div>
+            <div class="detail-scoreboard">
+                <div class="match-score">
+                    <span class="team-name home" id="detailHomeTeam"></span>
+                    <span class="score-display" id="detailScore">- : -</span>
+                    <span class="team-name away" id="detailAwayTeam"></span>
+                </div>
+                <div class="clock" id="detailClock"></div>
+                <div class="match-info" id="detailVenue"></div>
+            </div>
+            <!-- Status control for operators -->
+            <div id="statusControl" class="hidden" style="text-align:center;margin-top:1rem">
+                <select id="statusSelect" style="padding:0.4rem;border-radius:4px;border:1px solid var(--border)">
+                    <option value="">Change Status...</option>
+                    <option value="LIVE">▶ Start (LIVE)</option>
+                    <option value="SUSPENDED">⏸ Suspend</option>
+                    <option value="ENDED">⏹ End Match</option>
+                    <option value="CLOSED">🔒 Close</option>
+                </select>
+                <button class="btn btn-sm btn-primary" onclick="changeEventStatus()" data-testid="change-status-btn">Apply</button>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <!-- Timeline -->
+            <div class="timeline-panel">
+                <h3>📜 Match Timeline</h3>
+                <div id="timeline"></div>
+            </div>
+
+            <!-- Scout Entry Panel -->
+            <div id="scoutPanel" class="scout-panel">
+                <h3>⚽ Report Entry</h3>
+                <div class="entry-buttons" id="entryButtons">
+                    <button class="entry-btn" onclick="openEntryModal('score_change')"><span class="emoji">⚽</span>Goal</button>
+                    <button class="entry-btn" onclick="openEntryModal('yellow_card')"><span class="emoji">🟨</span>Yellow Card</button>
+                    <button class="entry-btn" onclick="openEntryModal('red_card')"><span class="emoji">🟥</span>Red Card</button>
+                    <button class="entry-btn" onclick="openEntryModal('substitution')"><span class="emoji">🔄</span>Substitution</button>
+                    <button class="entry-btn" onclick="openEntryModal('corner_kick')"><span class="emoji">📐</span>Corner Kick</button>
+                    <button class="entry-btn" onclick="openEntryModal('free_kick')"><span class="emoji">🦶</span>Free Kick</button>
+                    <button class="entry-btn" onclick="openEntryModal('offside')"><span class="emoji">🚩</span>Offside</button>
+                    <button class="entry-btn" onclick="openEntryModal('shot_on_target')"><span class="emoji">🎯</span>Shot on Target</button>
+                    <button class="entry-btn" onclick="openEntryModal('shot_off_target')"><span class="emoji">💨</span>Shot Off Target</button>
+                    <button class="entry-btn" onclick="openEntryModal('throw_in')"><span class="emoji">🙌</span>Throw In</button>
+                    <button class="entry-btn" onclick="openEntryModal('goal_kick')"><span class="emoji">👟</span>Goal Kick</button>
+                    <button class="entry-btn" onclick="openEntryModal('injury')"><span class="emoji">🏥</span>Injury</button>
+                    <button class="entry-btn" onclick="openEntryModal('period_start')"><span class="emoji">▶️</span>Period Start</button>
+                    <button class="entry-btn" onclick="openEntryModal('match_started')"><span class="emoji">🏁</span>Match Start</button>
+                    <button class="entry-btn" onclick="openEntryModal('match_ended')"><span class="emoji">🔚</span>Match End</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ENTRY MODAL -->
+<div id="entryModal" class="modal-overlay">
+    <div class="modal">
+        <h3 id="modalTitle">New Entry</h3>
+        <div class="form-group">
+            <label>Team</label>
+            <select id="entryCompetitor">
+                <option value="home">Home</option>
+                <option value="away">Away</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Match Minute</label>
+            <input type="number" id="entryMatchTime" min="0" max="120" placeholder="e.g. 45" />
+        </div>
+        <div class="form-group">
+            <label>Match Clock</label>
+            <input type="text" id="entryMatchClock" placeholder="e.g. 45:00" />
+        </div>
+        <div class="form-group">
+            <label>Period</label>
+            <select id="entryPeriod">
+                <option value="1">1st Half</option>
+                <option value="2">2nd Half</option>
+                <option value="3">Extra Time 1</option>
+                <option value="4">Extra Time 2</option>
+            </select>
+        </div>
+        <div id="scoreFields" class="hidden">
+            <div class="form-group">
+                <label>Home Score</label>
+                <input type="number" id="entryHomeScore" min="0" value="0" />
+            </div>
+            <div class="form-group">
+                <label>Away Score</label>
+                <input type="number" id="entryAwayScore" min="0" value="0" />
+            </div>
+        </div>
+        <div style="display:flex;gap:0.5rem;margin-top:1rem">
+            <button class="btn btn-primary" onclick="submitEntry()" data-testid="submit-entry-btn">Submit Entry</button>
+            <button class="btn btn-outline" onclick="closeEntryModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+let token = null;
+let currentUser = null;
+let currentEventId = null;
+let currentEvent = null;
+let pollingInterval = null;
+
+// === AUTH ===
+async function doLogin() {
+    const email = document.getElementById('loginEmail').value;
+    const password = document.getElementById('loginPassword').value;
+    const errorEl = document.getElementById('loginError');
+    errorEl.style.display = 'none';
+
+    try {
+        const res = await fetch(`${API}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        if (!res.ok) throw new Error('Invalid credentials');
+        const data = await res.json();
+        token = data.token;
+        currentUser = { id: data.id, email: data.email, fullName: data.fullName, role: data.role };
+        showApp();
+    } catch (e) {
+        errorEl.textContent = e.message;
+        errorEl.style.display = 'block';
+    }
+}
+
+function doLogout() {
+    token = null;
+    currentUser = null;
+    if (pollingInterval) clearInterval(pollingInterval);
+    document.getElementById('loginPage').classList.remove('hidden');
+    document.getElementById('appPage').classList.add('hidden');
+}
+
+function authHeaders() {
+    return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+}
+
+// === APP ===
+function showApp() {
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('appPage').classList.remove('hidden');
+    document.getElementById('navUserName').textContent = currentUser.fullName;
+    document.getElementById('navUserRole').textContent = currentUser.role;
+    showDashboard();
+}
+
+function showDashboard() {
+    document.getElementById('dashboardView').classList.remove('hidden');
+    document.getElementById('eventDetailView').classList.add('hidden');
+    if (pollingInterval) { clearInterval(pollingInterval); pollingInterval = null; }
+    loadEvents();
+}
+
+// === EVENTS ===
+async function loadEvents(statusFilter) {
+    const url = statusFilter ? `${API}/events?status=${statusFilter}` : `${API}/events`;
+    try {
+        const res = await fetch(url, { headers: authHeaders() });
+        const events = await res.json();
+        renderEvents(events);
+    } catch (e) {
+        showToast('Failed to load events');
+    }
+}
+
+function renderEvents(events) {
+    const grid = document.getElementById('eventsGrid');
+    if (events.length === 0) {
+        grid.innerHTML = '<p style="color:var(--gray);padding:2rem">No events found.</p>';
+        return;
+    }
+    grid.innerHTML = events.map(e => `
+        <div class="event-card" onclick="openEvent(${e.id})" data-testid="event-card-${e.id}">
+            <div class="event-card-header">
+                <span class="competition">${e.competitionName || 'Unknown'} · R${e.roundNumber || '?'}</span>
+                <span class="status-badge status-${e.status}">${e.status}</span>
+            </div>
+            <div class="event-card-body">
+                <div class="match-score">
+                    <span class="team-name home">${e.homeTeamName || 'TBD'}</span>
+                    <span class="score-display">${e.homeScore != null ? e.homeScore : '-'} : ${e.awayScore != null ? e.awayScore : '-'}</span>
+                    <span class="team-name away">${e.awayTeamName || 'TBD'}</span>
+                </div>
+                <div class="match-info">
+                    📍 ${e.venue || ''} · 🕐 ${new Date(e.scheduledStart).toLocaleString()}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// === EVENT DETAIL ===
+async function openEvent(id) {
+    currentEventId = id;
+    document.getElementById('dashboardView').classList.add('hidden');
+    document.getElementById('eventDetailView').classList.remove('hidden');
+    await refreshEventDetail();
+
+    // Start polling for live updates
+    pollingInterval = setInterval(refreshEventDetail, 5000);
+
+    // Show/hide panels based on role
+    const isScout = currentUser.role === 'SCOUT';
+    const isOperator = currentUser.role === 'OPERATOR' || currentUser.role === 'ADMIN';
+    document.getElementById('scoutPanel').classList.toggle('hidden', !isScout && !isOperator);
+    document.getElementById('statusControl').classList.toggle('hidden', !isOperator);
+}
+
+async function refreshEventDetail() {
+    try {
+        const res = await fetch(`${API}/events/${currentEventId}`, { headers: authHeaders() });
+        currentEvent = await res.json();
+        renderEventDetail(currentEvent);
+        await loadTimeline();
+    } catch (e) { /* silent fail on polling */ }
+}
+
+function renderEventDetail(e) {
+    document.getElementById('detailCompetition').textContent = `${e.competitionName || ''} · Round ${e.roundNumber || ''}`;
+    document.getElementById('detailStatus').className = `status-badge status-${e.status}`;
+    document.getElementById('detailStatus').textContent = e.status;
+    document.getElementById('detailHomeTeam').textContent = e.homeTeamName || 'Home';
+    document.getElementById('detailAwayTeam').textContent = e.awayTeamName || 'Away';
+    document.getElementById('detailScore').textContent = `${e.homeScore != null ? e.homeScore : '-'} : ${e.awayScore != null ? e.awayScore : '-'}`;
+    document.getElementById('detailClock').textContent = e.matchClock || '';
+    document.getElementById('detailVenue').textContent = `📍 ${e.venue || ''} · 🕐 ${new Date(e.scheduledStart).toLocaleString()}`;
+}
+
+// === TIMELINE ===
+async function loadTimeline() {
+    try {
+        const res = await fetch(`${API}/events/${currentEventId}/entries`, { headers: authHeaders() });
+        const entries = await res.json();
+        renderTimeline(entries);
+    } catch (e) { /* silent */ }
+}
+
+const entryIcons = {
+    score_change: '⚽', yellow_card: '🟨', red_card: '🟥', substitution: '🔄',
+    corner_kick: '📐', free_kick: '🦶', offside: '🚩', shot_on_target: '🎯',
+    shot_off_target: '💨', throw_in: '🙌', goal_kick: '👟', injury: '🏥',
+    match_started: '🏁', match_ended: '🔚', period_start: '▶️', period_score: '📊'
+};
+
+function renderTimeline(entries) {
+    const el = document.getElementById('timeline');
+    if (entries.length === 0) {
+        el.innerHTML = '<p style="color:var(--gray);font-size:0.85rem">No entries yet. Waiting for match events...</p>';
+        return;
+    }
+    el.innerHTML = entries.map(e => {
+        const icon = entryIcons[e.entryType] || '📌';
+        const iconClass = `icon-${e.entryType}` in document.styleSheets ? e.entryType : 'default';
+        const confirmedClass = e.isConfirmed ? 'confirmed' : '';
+        const isOperator = currentUser.role === 'OPERATOR' || currentUser.role === 'ADMIN';
+        return `
+            <div class="timeline-entry ${confirmedClass}" data-testid="timeline-entry-${e.id}">
+                <span class="timeline-time">${e.matchTime != null ? e.matchTime + "'" : ''}</span>
+                <div class="timeline-icon icon-${e.entryType}">${icon}</div>
+                <div class="timeline-content">
+                    <div class="type">${e.entryType.replace(/_/g, ' ').toUpperCase()}</div>
+                    <div class="detail">
+                        ${e.competitor ? e.competitor.toUpperCase() : ''} 
+                        ${e.homeScore != null ? `(${e.homeScore}-${e.awayScore})` : ''}
+                        ${e.scoutName ? `· by ${e.scoutName}` : ''}
+                        ${e.isConfirmed ? ' ✅' : ''}
+                    </div>
+                </div>
+                ${isOperator && !e.isConfirmed ? `
+                    <div class="timeline-actions">
+                        <button class="btn btn-sm btn-success" onclick="confirmEntry(${e.id})" data-testid="confirm-entry-${e.id}">✓</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteEntry(${e.id})" data-testid="delete-entry-${e.id}">✕</button>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }).join('');
+}
+
+// === ENTRY CREATION ===
+let currentEntryType = null;
+
+function openEntryModal(type) {
+    currentEntryType = type;
+    document.getElementById('modalTitle').textContent = `New: ${type.replace(/_/g, ' ').toUpperCase()}`;
+    document.getElementById('scoreFields').classList.toggle('hidden', type !== 'score_change');
+    document.getElementById('entryModal').classList.add('active');
+}
+
+function closeEntryModal() {
+    document.getElementById('entryModal').classList.remove('active');
+}
+
+async function submitEntry() {
+    const body = {
+        entryType: currentEntryType,
+        competitor: document.getElementById('entryCompetitor').value,
+        matchTime: parseInt(document.getElementById('entryMatchTime').value) || null,
+        matchClock: document.getElementById('entryMatchClock').value || null,
+        period: parseInt(document.getElementById('entryPeriod').value),
+        periodType: 'regular_period'
+    };
+
+    if (currentEntryType === 'score_change') {
+        body.homeScore = parseInt(document.getElementById('entryHomeScore').value) || 0;
+        body.awayScore = parseInt(document.getElementById('entryAwayScore').value) || 0;
+    }
+
+    try {
+        const res = await fetch(`${API}/events/${currentEventId}/entries`, {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.message || 'Failed to create entry');
+        }
+        closeEntryModal();
+        showToast(`${currentEntryType.replace(/_/g, ' ')} reported ✓`);
+        await refreshEventDetail();
+    } catch (e) {
+        showToast(e.message, true);
+    }
+}
+
+// === ENTRY ACTIONS (Operator) ===
+async function confirmEntry(entryId) {
+    try {
+        await fetch(`${API}/entries/${entryId}/confirm`, { method: 'PUT', headers: authHeaders() });
+        showToast('Entry confirmed ✓');
+        await loadTimeline();
+    } catch (e) { showToast('Failed to confirm'); }
+}
+
+async function deleteEntry(entryId) {
+    try {
+        await fetch(`${API}/entries/${entryId}`, { method: 'DELETE', headers: authHeaders() });
+        showToast('Entry deleted');
+        await loadTimeline();
+    } catch (e) { showToast('Failed to delete'); }
+}
+
+// === STATUS CHANGE ===
+async function changeEventStatus() {
+    const status = document.getElementById('statusSelect').value;
+    if (!status) return;
+    try {
+        const res = await fetch(`${API}/events/${currentEventId}/status`, {
+            method: 'PUT',
+            headers: authHeaders(),
+            body: JSON.stringify({ status, matchStatus: status === 'LIVE' ? '1st_half' : status.toLowerCase() })
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.message);
+        }
+        showToast(`Status changed to ${status} ✓`);
+        await refreshEventDetail();
+    } catch (e) {
+        showToast(e.message, true);
+    }
+}
+
+// === TOAST ===
+function showToast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = isError ? 'var(--danger)' : 'var(--dark)';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Enter key on login
+document.getElementById('loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+    "name": "scoutreport-tests",
+    "version": "1.0.0",
+    "description": "ScoutReport Playwright E2E Test Suite",
+    "scripts": {
+        "test": "npx playwright test",
+        "test:auth": "npx playwright test --project=auth",
+        "test:scout": "npx playwright test --project=scout-mobile",
+        "test:operator": "npx playwright test --project=operator-desktop",
+        "test:admin": "npx playwright test --project=admin-desktop",
+        "test:api": "npx playwright test --project=api",
+        "test:e2e": "npx playwright test --project=e2e-cross-role",
+        "test:coverage": "npx playwright test --project=api --project=scout-mobile --project=operator-desktop",
+        "report": "npx playwright show-report reports/html",
+        "install:browsers": "npx playwright install chromium"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.41.0",
+        "typescript": "^5.3.3"
+    }
+}
